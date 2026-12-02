@@ -1,0 +1,2 @@
+window.__DEADLOCK_DEMO=true;
+(()=>{const store=new Map();window.dbxPlugin={ready:Promise.resolve(),context:{},capabilities:{connectionsApi:true,storage:true},getConnections:async()=>[{id:'demo',name:'SQL-DEMO（合成数据）',dbType:'sqlserver'}],storage:{get:async k=>store.get(k),set:async(k,v)=>store.set(k,v)},invoke:async(method)=>{if(method==='deadlock/token/status')return {supported:false,saved:false};if(method==='deadlock/read')return window.__DEMO_DATA;throw Error('演示不提供真实数据库、文件解析或钥匙串访问。');}};})();

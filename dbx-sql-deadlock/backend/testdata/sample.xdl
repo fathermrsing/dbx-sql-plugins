@@ -1,0 +1,9 @@
+<deadlock-list><deadlock>
+<victim-list><victimProcess id="process-a"/></victim-list>
+<process-list>
+<process id="process-a" spid="57" ecid="0" currentdb="7" status="suspended" waitresource="KEY: 7:720575940000001" waittime="1380" lockMode="S" isolationlevel="read committed (2)" trancount="1" loginname="demo-reader" hostname="APP-01" clientapp="Demo API" transactionname="user_transaction"><executionStack><frame procname="DemoDB.dbo.ReadOrders" line="18">SELECT status FROM dbo.Orders WHERE id = @id;</frame></executionStack><inputbuf>BEGIN TRAN; UPDATE dbo.Inventory SET reserved = reserved + 1 WHERE id = 10; SELECT status FROM dbo.Orders WHERE id = 42;</inputbuf></process>
+<process id="process-b" spid="63" ecid="0" currentdb="7" status="suspended" waitresource="KEY: 7:720575940000002" waittime="1320" lockMode="X" isolationlevel="read committed (2)" trancount="1" loginname="demo-writer" hostname="APP-02" clientapp="Demo Worker" transactionname="user_transaction"><executionStack><frame procname="DemoDB.dbo.ReserveStock" line="27">UPDATE dbo.Inventory SET reserved = reserved + 1 WHERE id = @id;</frame></executionStack><inputbuf>BEGIN TRAN; UPDATE dbo.Orders SET status = 'processing' WHERE id = 42; UPDATE dbo.Inventory SET reserved = reserved + 1 WHERE id = 10;</inputbuf></process>
+</process-list><resource-list>
+<keylock id="lock-orders" dbid="7" objectname="DemoDB.dbo.Orders" indexname="PK_Orders" hobtid="720575940000001" mode="X"><owner-list><owner id="process-b" mode="X"/></owner-list><waiter-list><waiter id="process-a" mode="S" requestType="wait"/></waiter-list></keylock>
+<keylock id="lock-stock" dbid="7" objectname="DemoDB.dbo.Inventory" indexname="PK_Inventory" hobtid="720575940000002" mode="X"><owner-list><owner id="process-a" mode="X"/></owner-list><waiter-list><waiter id="process-b" mode="X" requestType="wait"/></waiter-list></keylock>
+</resource-list></deadlock></deadlock-list>

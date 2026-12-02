@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {fileURLToPath,pathToFileURL} from 'node:url';import {createHash} from 'node:crypto';import path from 'node:path';
+const {Window}=await import(pathToFileURL(process.env.HAPPY_DOM_MODULE).href),root=path.dirname(path.dirname(fileURLToPath(import.meta.url)));const fixture=JSON.parse(await readFile(process.env.TRANSFER_FIXTURE,'utf8')),small=JSON.parse(await readFile(process.env.LEGACY_FIXTURE,'utf8'));
+const win=new Window({url:'http://127.0.0.1:12345/',settings:{enableJavaScriptEvaluation:true,disableJavaScriptFileLoading:true,disableCSSFileLoading:true}});win.document.write(await readFile(path.join(root,'ui/index.html'),'utf8'));win.TextEncoder=TextEncoder;win.TextDecoder=TextDecoder;win.Option=function(text,value){const n=win.document.createElement('option');n.textContent=text;n.value=value;return n;};win.HTMLDialogElement.prototype.showModal=function(){this.open=true;};win.HTMLDialogElement.prototype.close=function(){this.open=false;};
+const prefs=new Map(),blobs=new Map(),downloads=[],hash=b=>createHash('sha256').update(b).digest('hex'),snapshots=new Set([fixture.manifest.snapshotId]);let evidenceCalls=0,uploadChunks=0,uploadStarts=0,uploadBytes=[],uploadTotal=0,uploadHash='';
+win.URL.createObjectURL=b=>{const id='blob:transfer-'+blobs.size;blobs.set(id,b);return id;};win.URL.revokeObjectURL=()=>{};win.HTMLAnchorElement.prototype.click=function(){downloads.push(blobs.get(this.href));};
+win.dbxPlugin={ready:Promise.resolve(),context:{},capabilities:{connectionsApi:true,storage:true},getConnections:async()=>[{id:'mock',name:'Synthetic SQL',dbType:'sqlserver'}],storage:{get:async k=>prefs.get(k),set:async(k,v)=>prefs.set(k,v)},invoke:async(method,p)=>{
+ if(method==='deadlock/token/status')return {supported:true,saved:false};
+ if(method==='deadlock/read')return fixture.manifest;
+ if(method==='deadlock/data/chunk'){assert(snapshots.has(p.snapshotId));const value=p.kind==='graph'?fixture.graph:fixture.evidence;if(p.kind==='evidence')evidenceCalls++;const b=Buffer.from(JSON.stringify(value));return {snapshotId:p.snapshotId,kind:p.kind,id:p.id,offset:p.offset,total:b.length,sha256:hash(b),data:b.subarray(p.offset,p.offset+65536).toString('base64')};}
+ if(method==='deadlock/data/search')return JSON.stringify(fixture.graph).toLowerCase().includes(p.query.toLowerCase())?[fixture.graph.id]:[];
+ if(method==='deadlock/data/release'){snapshots.delete(p.snapshotId);return {success:true};}
+ if(method==='deadlock/parse'){if(!p.xml.startsWith('<'))throw Error('Synthetic invalid XML');assert(p.legacyXML);return small;}
+ if(method==='deadlock/upload/start'){uploadStarts++;uploadBytes=[];uploadTotal=p.total;uploadHash=p.sha256;return {uploadId:'upload-test',chunkBytes:65536};}
+ if(method==='deadlock/upload/chunk'){const b=Buffer.from(p.data,'base64');assert(b.length<=65536);assert.equal(p.offset,uploadBytes.reduce((n,b)=>n+b.length,0));uploadBytes.push(b);uploadChunks++;return {received:p.offset+b.length,total:uploadTotal};}
+ if(method==='deadlock/upload/finish'){const b=Buffer.concat(uploadBytes);assert.equal(b.length,uploadTotal);assert.equal(b.toString(),fixture.evidence.originalXml);if(uploadHash)assert.equal(hash(b),uploadHash);assert(p.legacyXML);snapshots.add('imported-snapshot');return {...fixture.manifest,snapshotId:'imported-snapshot'};}
+ if(method==='deadlock/upload/cancel')return {success:true};throw Error('Unexpected RPC '+method);
+}};
+try{
+ win.eval(await readFile(path.join(root,'ui/app.js'),'utf8'));await win.happyDOM.waitUntilComplete();await new Promise(r=>setImmediate(r));const $=id=>win.document.getElementById(id);
+ $('connection').value='mock';$('token').value='synthetic-token';await $('load').onclick();assert.equal($('graph').querySelectorAll('.edge').length,4);assert.equal(evidenceCalls,0);assert.match($('original-xml').textContent,/尚未加载/);
+ await $('original-export').onclick();assert(evidenceCalls>1);assert.equal(await downloads.at(-1).text(),fixture.evidence.originalXml);
+ $('search').value='not-found-in-this-graph';$('search').oninput();await win.happyDOM.waitUntilComplete();assert.equal($('events').querySelectorAll('.event').length,0);$('search').value='';$('search').oninput();
+ $('paste-open').onclick();assert($('paste-dialog').open);await $('paste-form').onsubmit({preventDefault(){}});assert.match($('paste-progress').textContent,/先粘贴/);assert($('paste-dialog').open);
+ $('paste-text').value='invalid XML text';await $('paste-form').onsubmit({preventDefault(){}});assert($('paste-dialog').open);assert.equal($('paste-text').value,'invalid XML text');assert.match($('paste-progress').textContent,/invalid XML/);
+ $('paste-text').value=small.evidence[0].originalXml;$('paste-legacy').checked=true;await $('paste-form').onsubmit({preventDefault(){}});assert(!$('paste-dialog').open);assert.match($('summary').textContent,/兼容修补/);
+ $('paste-open').onclick();$('paste-text').value=fixture.evidence.originalXml;$('paste-legacy').checked=true;await $('paste-form').onsubmit({preventDefault(){}});assert(uploadChunks>2);assert.equal(uploadStarts,1);assert(!$('paste-dialog').open);assert.equal($('graph').querySelectorAll('.edge').length,4);assert.equal($('paste-text').value,fixture.evidence.originalXml);
+ $('paste-open').onclick();$('paste-text').value='x'.repeat(8*1024*1024+1);await $('paste-form').onsubmit({preventDefault(){}});assert($('paste-dialog').open);assert.match($('paste-progress').textContent,/8 MiB/);assert.equal(uploadStarts,1);
+ $('paste-clear').onclick();assert.equal($('paste-text').value,'');assert(!JSON.stringify([...prefs]).includes('<deadlock'));assert(!JSON.stringify([...prefs]).includes('synthetic-token'));
+ console.log('PASS: paged list → selected graph only → complete original export → snapshot search → paste empty/error retains text → small legacy paste → multi-chunk Unicode paste → explicit 8 MiB bound → no XML/token preferences. No real DB/Keychain.');
+}finally{await win.happyDOM.close();}

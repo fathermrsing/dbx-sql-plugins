@@ -1,0 +1,23 @@
+<deadlock-list>
+ <victim-list>
+  <victimProcess id="p1"/>
+  <process-list>
+   <process id="p1" spid="58" waitresource="KEY: 7:72057596000000000 (a123b456c789)" currentdb="7">
+    <executionStack><frame line="88"/></executionStack><inputbuf>synthetic query</inputbuf>
+   </process>
+   <process id="p2" spid="68" waitresource="KEY: 7:72057596000032768 (f123e456d789)" currentdb="7">
+    <executionStack><frame line="1"/></executionStack><inputbuf>synthetic job</inputbuf>
+   </process>
+  </process-list>
+  <resource-list>
+   <keylock hobtid="72057596000000000" dbid="7" objectname="" indexname="" id="lock1" mode="X" associatedObjectId="72057596000000000">
+    <owner-list><owner id="p2" mode="X"/></owner-list>
+    <waiter-list><waiter id="p1" mode="S" requestType="wait"/></waiter-list>
+   </keylock>
+   <keylock hobtid="72057596000032768" dbid="7" objectname="" indexname="" id="lock2" mode="S" associatedObjectId="72057596000032768">
+    <owner-list><owner id="p1" mode="S"/></owner-list>
+    <waiter-list><waiter id="p2" mode="X" requestType="wait"/></waiter-list>
+   </keylock>
+  </resource-list>
+ </deadlock>
+</deadlock-list>
