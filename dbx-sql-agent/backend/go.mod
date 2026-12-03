@@ -1,4 +1,4 @@
-module github.com/fathermrsing/dbx-sql-agent
+module github.com/fathermrsing/dbx-sql-plugins/dbx-sql-agent/backend
 
 go 1.22
 

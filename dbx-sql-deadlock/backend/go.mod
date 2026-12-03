@@ -1,4 +1,4 @@
-module github.com/fathermrsing/dbx-sql-deadlock
+module github.com/fathermrsing/dbx-sql-plugins/dbx-sql-deadlock/backend
 
 go 1.22
 

@@ -20,9 +20,8 @@ make build DBX_TARGET=darwin-arm64
 
 ## 来源和发布
 
-- SQL Agent：[原仓库快照 `64ca054`](https://github.com/fathermrsing/dbx-sql-agent/commit/64ca05417c430d14bd239c4703ff1a243c8f809d)。
-- 死锁分析器：[原仓库快照 `2f18f46`](https://github.com/fathermrsing/dbx-sql-deadlock/commit/2f18f46e464c5c1fda3518a87e415c9b6b50e488)。
+[本公开仓库](https://github.com/fathermrsing/dbx-sql-plugins)是两个插件的维护入口。代码和问题统一放在这里；两个插件仍使用各自的版本及插件 ID。
 
-这里按目录导入上述源码快照，历史提交、标签、Release 和已有插件库链接留在原仓库，没有删除、重写或自动迁移。Agent 原 CI 文件保留在插件子目录作为参考，不会在此仓库自动运行；使用上面的根目录命令验证两个插件。当前仓库为私有；如需更新公开的 Agent 发布来源，应先单独决定公开范围和迁移方式。
+最初合并时导入了 SQL Agent `64ca054` 与死锁分析器 `2f18f46` 两份源码快照。旧独立仓库已删除，历史提交、标签和 Release 未迁入。子目录中保留的 Agent 原 CI 文件仅作参考，不会在本仓库自动运行；使用根目录命令验证两个插件。已有 DBX 插件库条目与其下载地址不由本仓库自动更新。
 
 插件源码按 [Apache-2.0](LICENSE) 发布。第三方许可证与归属说明保留在各目录。

@@ -45,6 +45,6 @@
       }
     }
   ],
-  "source": "https://github.com/fathermrsing/dbx-sql-agent",
-  "homepage": "https://github.com/fathermrsing/dbx-sql-agent"
+  "source": "https://github.com/fathermrsing/dbx-sql-plugins/tree/master/dbx-sql-agent",
+  "homepage": "https://github.com/fathermrsing/dbx-sql-plugins/tree/master/dbx-sql-agent"
 }
